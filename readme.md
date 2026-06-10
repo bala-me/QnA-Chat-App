@@ -1,54 +1,96 @@
-# RAG Pipeline - Q&A Application
+# HR/Legal Policy Q&A Chatbot (RAG)
 
-First commit of QnA application with sentence-transformers embeddings.
+This project lets you ask plain-English questions about company policy
+documents (PDFs) and get an answer with page citations — like a mini
+"chat with your documents" assistant.
 
-## Embedding Model
+It runs **completely on your own computer** — no paid APIs, no internet
+required after setup.
 
-This pipeline uses **all-MiniLM-L6-v2** from sentence-transformers for generating embeddings:
+## How it works (in plain terms)
 
-- **Lightweight**: 22M parameters, 384-dimensional embeddings
-- **Pre-trained**: Trained on 215M sentence pairs (no fine-tuning needed)
-- **Fast & Accurate**: Excellent for semantic similarity and retrieval
-- **Offline**: Downloaded once to cache, then fully offline
+1. **Read the PDFs** — every PDF in the `Docs/` folder (PTO policy, travel
+   policy, code of conduct, etc.) is read page by page.
+2. **Cut into chunks** — each page is split into smaller text chunks
+   (a few paragraphs each), so the system can search at a fine-grained level.
+3. **Tag each chunk** — every chunk is tagged with where it came from
+   (file name, page number) and a category (`HR` or `Legal`).
+4. **Turn text into numbers** — each chunk is converted into a list of
+   numbers (an "embedding") that represents its meaning, using a small
+   AI model. Similar meanings end up with similar numbers.
+5. **Store in a database** — all these numbers are saved in a local
+   vector database (ChromaDB) on disk.
+6. **Ask a question** — when you ask something:
+   - The question is also turned into numbers.
+   - A small AI model first guesses whether your question is about
+     `HR` or `Legal` topics, and narrows the search to that category.
+   - The database finds the chunks whose numbers are most similar to
+     your question (i.e. most relevant).
+   - Those chunks, plus your question, are handed to a local AI chatbot
+     model, which writes a final answer and quotes the source document
+     and page number.
 
-### Why Sentence-Transformers?
+## Tech used (and why)
 
-- Produces higher-quality semantic embeddings than LSA
-- Better at capturing meaning and synonymy
-- Pre-trained on diverse data, generalizes well
-- Significantly improves retrieval quality for natural language queries
+| Step | Tool | Why |
+|------|------|-----|
+| Read PDFs | `pdfplumber` | Extracts text and tables from PDF pages |
+| Split into chunks | Custom Python (`chunker.py`) | Keeps related sentences/paragraphs together |
+| Text → numbers (embeddings) | `sentence-transformers` (`all-MiniLM-L6-v2`) | Small, fast, free model that runs locally |
+| Store & search numbers | `ChromaDB` | Simple local database built for this kind of search |
+| Answer questions | `Ollama` running `llama3.2` | Free, local chatbot model — no API key, no cost |
 
-## Setup
+Everything is open-source and free — nothing requires a paid account.
 
-1. Install dependencies:
+## Project files
+
+```
+pdf_extractor.py   - Step 1: read PDFs into pages of text
+chunker.py         - Step 2: split pages into chunks + tag category
+embedder.py        - Step 3: turn chunks into embeddings
+vector_store.py     - Step 4: save/search embeddings in ChromaDB
+generator.py       - Step 6: classify question + ask the chatbot model
+pipeline.py        - Runs everything end-to-end
+config.py          - All the settings in one place
+Docs/              - Put your PDF policy documents here
+chroma_db/         - The local database (created automatically)
+```
+
+## How to run it
+
+1. Install the required Python packages:
    ```bash
    pip install -r requirements.txt
    ```
 
-2. Place your PDF documents in the `Docs/` folder
+2. Install [Ollama](https://ollama.com) and download the chatbot model
+   (one-time, ~2GB):
+   ```bash
+   ollama pull llama3.2
+   ```
 
-3. Run the ingestion pipeline:
+3. Put your PDF files in the `Docs/` folder.
+
+4. Process the documents (read, chunk, embed, store):
    ```bash
    python pipeline.py
    ```
 
-4. Query:
+5. Ask a question and get an AI-generated answer with sources:
    ```bash
-   python pipeline.py --query "your question here"
+   python pipeline.py --ask "How many PTO days do I get after 2 years?"
    ```
 
-## Configuration
+   Or just see the raw matching chunks without an AI answer:
+   ```bash
+   python pipeline.py --query-only "How many PTO days do I get after 2 years?"
+   ```
 
-Edit `config.py` to adjust:
-- `CHUNK_SIZE`: Size of text chunks (default: 400 chars)
-- `CHUNK_OVERLAP`: Overlap between chunks (default: 80 chars)
-- `TOP_K`: Number of results to retrieve (default: 5)
-- `SIMILARITY_THRESH`: Minimum similarity threshold (default: 0.65)
+## Settings you can tweak (`config.py`)
 
-## Architecture
-
-1. **PDF Extraction** (`pdf_extractor.py`): Extract text & tables from PDFs
-2. **Chunking** (`chunker.py`): Split documents into overlapping chunks
-3. **Embedding** (`embedder.py`): Encode chunks using sentence-transformers
-4. **Vector Store** (`vector_store.py`): Store in ChromaDB for retrieval
-5. **Pipeline** (`pipeline.py`): Orchestrate the entire process
+- `CHUNK_SIZE` / `CHUNK_OVERLAP` — how big each text chunk is, and how
+  much chunks overlap with their neighbours.
+- `TOP_K` — how many chunks to retrieve per question.
+- `SIMILARITY_THRESH` — how similar a chunk must be to count as relevant.
+- `DOC_CATEGORIES` — which category (`HR` / `Legal`) each PDF belongs to.
+- `LLM_MODEL` — which Ollama model answers questions (default: `llama3.2`).
