@@ -1,0 +1,20 @@
+# RAG Pipeline Dependencies
+
+# PDF Processing
+pdfplumber>=0.10.0
+PyMuPDF>=1.23.0  # fitz library for PDF metadata and fallback extraction
+
+# Embeddings - Sentence Transformers (replaces sklearn LSA)
+sentence-transformers>=2.2.2
+torch>=2.0.0
+
+# Vector Database
+chromadb>=0.4.0
+
+# Logging & Utilities
+python-dotenv>=1.0.0
+requests>=2.31.0
+
+# Generation — Ollama (local LLM, free, no API key)
+# Requires the Ollama app installed separately (https://ollama.com)
+# and a model pulled, e.g.: ollama pull llama3.2

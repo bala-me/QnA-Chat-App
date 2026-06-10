@@ -1,0 +1,38 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Pipeline with Query",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/pipeline.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--query",
+                "how many PTO days do an employee with 2 years of experience get ?"
+            ]
+        },
+        {
+            "name": "Debug Pipeline - Ingestion Only",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/pipeline.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": []
+        },
+        {
+            "name": "Debug Pipeline - Query Only",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/pipeline.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--query-only",
+                "what is the hotel limit in NYC?"
+            ]
+        }
+    ]
+}
